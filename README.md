@@ -569,3 +569,212 @@ Before sharing the repository with students, make sure completed Compose solutio
 The students should receive the source code, Dockerfiles, and this project document, but not a finished Compose file.
 # s11-revive-app
 # s11-revive-app
+
+---
+
+# Student Deployment Documentation
+
+**Branch:** `feature/s10arnaud-docker-compose-project`
+**Student:** s10Arnaud
+
+---
+
+## Prerequisites
+
+The following must be installed on the machine before running any commands:
+
+- Docker Engine (version 20.10 or later)
+- Docker Compose plugin (version 2.x, included with Docker Desktop)
+- Git
+
+Verify your installation:
+
+```bash
+docker --version
+docker compose version
+git --version
+```
+
+---
+
+## Project Structure
+
+The files added on this branch are:
+
+```
+docker-compose.yml        # Defines and connects all 11 services
+.env                      # Holds the shared database password (not committed)
+src/ui/Dockerfile         # Java 17 Dockerfile for the UI service
+src/cart/Dockerfile       # Java 17 Dockerfile for the carts service
+src/orders/Dockerfile     # Java 17 Dockerfile for the orders service
+src/catalog/Dockerfile    # Go Dockerfile for the catalog service
+src/checkout/Dockerfile   # Node.js Dockerfile for the checkout service
+src/assets/Dockerfile     # Nginx Dockerfile (pre-existing, unmodified)
+```
+
+---
+
+## Environment Setup
+
+Before starting the application, create a `.env` file in the project root (same directory as `docker-compose.yml`) with the following content:
+
+```
+MYSQL_PASSWORD=store-local-pass
+```
+
+This password is shared by all MariaDB-backed services. The `.env` file is excluded from Git by `.gitignore` and must be created manually on each machine.
+
+---
+
+## How to Build the Images
+
+Build all six application images from source:
+
+```bash
+docker compose build
+```
+
+To build a single service image:
+
+```bash
+docker compose build ui
+docker compose build catalog
+docker compose build carts
+docker compose build orders
+docker compose build checkout
+docker compose build assets
+```
+
+The first build will take several minutes because Maven downloads dependencies and compiles the Java services inside the container.
+
+---
+
+## How to Start the Application
+
+Start all services in detached mode:
+
+```bash
+docker compose up -d
+```
+
+Check that all 11 services are running:
+
+```bash
+docker compose ps
+```
+
+All services should show a status of `running` or `healthy`. The database services (`catalog-db`, `orders-db`) and `rabbitmq` have health checks. Dependent services will not start until those health checks pass.
+
+---
+
+## How to Access the Application
+
+Open a browser and navigate to:
+
+```
+http://localhost:8888
+```
+
+Test individual pages:
+
+```bash
+curl -L http://localhost:8888/
+curl -L http://localhost:8888/catalog
+curl -L http://localhost:8888/cart
+```
+
+All three should return HTTP 200.
+
+The RabbitMQ management interface is available at:
+
+```
+http://localhost:15672
+```
+
+Default credentials: `guest / guest`
+
+### School Server URL
+
+```
+# To be updated after server deployment
+```
+
+---
+
+## How to View Logs
+
+View logs for all services:
+
+```bash
+docker compose logs -f
+```
+
+View logs for a specific service:
+
+```bash
+docker compose logs -f catalog
+docker compose logs -f orders
+docker compose logs -f ui
+```
+
+---
+
+## How to Stop the Application
+
+Stop all running containers without removing them:
+
+```bash
+docker compose stop
+```
+
+Stop and remove containers, networks, and volumes:
+
+```bash
+docker compose down -v
+```
+
+The `-v` flag removes the named volumes (`catalog-db-data`, `orders-db-data`). Omit it if you want to preserve database data between restarts.
+
+---
+
+## Problems Encountered and How They Were Resolved
+
+
+### 1. Checkout Dockerfile was the wrong runtime
+
+The `src/checkout/Dockerfile` initially contained a copy of the Java Dockerfile. The checkout service is built with Node.js and NestJS, not Java.
+
+**Resolution:** Replaced the file with the correct Node.js Dockerfile from `images/nodejs/Dockerfile`.
+
+---
+
+## Screenshots
+
+### docker compose up
+
+![docker compose up output](Screenshots/compose_up.png)
+
+---
+
+### docker ps — all containers running
+
+![docker ps showing all 11 containers](Screenshots/docker_ps.png)
+
+---
+
+### Store Homepage
+
+![Retail store homepage at http://localhost:8888](Screenshots/homepage.png)
+
+---
+
+### Catalog Page
+
+![Product catalog page at http://localhost:8888/catalog](Screenshots/catalog.png)
+
+---
+
+### RabbitMQ Management UI
+
+![RabbitMQ management interface at http://localhost:15672](Screenshots/RabbitMQ%20.png)
+
