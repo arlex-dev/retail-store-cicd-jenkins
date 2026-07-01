@@ -6,7 +6,7 @@
 *.log
 .env
 DEPLOYMENT_NOTES.md
-docker-compose.yml
+
 compose.yml
 .vscode
 reports
